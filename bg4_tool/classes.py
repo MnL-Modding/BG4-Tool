@@ -505,7 +505,7 @@ class BG4Archive(BinGluArchive):
     # TODO: binary search
     @classmethod
     @override
-    def get_file_entry_by_name(cls, file_name, input_data):
+    def get_file_entry_by_name(cls, file_name, input_data): # TODO: raise error if invalid/no file is found
         properties, _, bucket_count, bucket_size, entry_count = cls._get_archive_header(input_data)
         mode = properties[cls.mode_keyword]
         entry_size = cls._get_archive_mode_properties(mode)["entry_size"]
@@ -532,6 +532,9 @@ class BG4Archive(BinGluArchive):
     def _file_index_table_access(cls, input_data, table_index, unsafe_access, table_value):
         properties, _, _, _, entry_count = cls._get_archive_header(input_data)
 
+        if table_index >= entry_count:
+            raise BinGluError(303)
+
         if not unsafe_access:
             index_table = cls._check_index_table(input_data)
             if index_table is None:
@@ -545,7 +548,11 @@ class BG4Archive(BinGluArchive):
         index_table_offset = 16 + (entry_count * entry_size)
         file_index_offset = index_table_offset + [0, 2][table_value] + (table_index * 4)
 
-        return int.from_bytes(input_data[file_index_offset : file_index_offset + 2], 'little')
+        return_value = int.from_bytes(input_data[file_index_offset : file_index_offset + 2], 'little')
+        if return_value == 0xFFFF:
+            raise BinGluError(303)
+
+        return return_value
 
     @classmethod
     def _get_file_entry_data(cls, file_entry, input_data):
@@ -601,7 +608,11 @@ class BG4Archive(BinGluArchive):
     @classmethod
     @override
     def extract_file_data_by_entry(cls, entry_index, input_data, input_data_sub = None):
-        _, _, compression_type, data_offset, data_length = cls._get_file_entry_data(entry_index, input_data)
+        entry_data = cls._get_file_entry_data(entry_index, input_data)
+        if entry_data is None:
+            raise BinGluError(303)
+
+        _, _, compression_type, data_offset, data_length = entry_data
         _, header_length, _, _, _ = self._get_archive_header(input_data)
 
         header_length_adjusted = 0
