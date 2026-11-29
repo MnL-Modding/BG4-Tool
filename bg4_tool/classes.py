@@ -249,7 +249,7 @@ class BinGluArchive(ABC):
 
     @classmethod
     @abstractmethod
-    def import_archive(cls, input_data, input_data_sub = None):
+    def import_archive(cls, input_data, input_data_sub = None, unsure = False):
         raise BinGluError(100)
 
     @abstractmethod
@@ -260,7 +260,8 @@ class BinGluArchive(ABC):
     def import_archive_general(cls, input_data, input_data_sub = None):
         for test_class in [BG4Archive, BG3Archive, BG2Archive, BGArchive]:
             try:
-                return test_class.import_archive(input_data, input_data_sub)
+                # "unsure" triggers extra failsafes for things that would normally cause no issue but might indicate that the file is the wrong type of archive
+                return test_class.import_archive(input_data, input_data_sub, unsure = True)
             except BinGluError as e:
                 if e.error_code != 101 and e.error_code != 100:
                     raise e
@@ -411,9 +412,9 @@ class BG4Archive(BinGluArchive):
     ]
 
     @classmethod
-    def _get_archive_header(cls, input_data, get_advanced = False):
+    def _get_archive_header(cls, input_data, get_advanced = False, unsure = False):
         magic = input_data[:4]
-        if magic != cls.header_magic:
+        if magic != cls.header_magic and unsure:
             raise BinGluError(101)
         
         properties_raw, entry_count, header_length, bucket_count, bucket_size = struct.unpack("<HHIHH", input_data[4:16])
@@ -618,8 +619,8 @@ class BG4Archive(BinGluArchive):
 
     @classmethod
     @override
-    def import_archive(cls, input_data, input_data_sub = None):
-        properties, header_length, bucket_count, bucket_size, entry_count, blz_algorithm = cls._get_archive_header(input_data, get_advanced = True)
+    def import_archive(cls, input_data, input_data_sub = None, unsure = False):
+        properties, header_length, bucket_count, bucket_size, entry_count, blz_algorithm = cls._get_archive_header(input_data, get_advanced = True, unsure = unsure)
 
         header_length_adjusted = 0
         if not properties[cls.single_file_keyword]:
@@ -970,7 +971,7 @@ class BG3Archive(BinGluArchive): # TODO: everything
 
     # @classmethod
     # @override
-    # def import_archive(cls, input_data, input_data_sub = None):
+    # def import_archive(cls, input_data, input_data_sub = None, unsure = False):
     #     raise BinGluError(100)
 
     # @override
@@ -1047,7 +1048,7 @@ class BG2Archive(BinGluArchive): # TODO: everything
 
     # @classmethod
     # @override
-    # def import_archive(cls, input_data, input_data_sub = None):
+    # def import_archive(cls, input_data, input_data_sub = None, unsure = False):
     #     raise BinGluError(100)
 
     # @override
@@ -1137,7 +1138,7 @@ class BGArchive(BinGluArchive):
 
     @classmethod
     @override
-    def import_archive(cls, input_data, input_data_sub = None):
+    def import_archive(cls, input_data, input_data_sub = None, unsure = False):
         cls._verify_header(input_data)
         header_end = int.from_bytes(input_data[:4], 'little')
 
