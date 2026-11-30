@@ -181,10 +181,7 @@ class BinGluArchive(ABC):
 
     @staticmethod
     def calculate_padding(unpadded_length, alignment):
-        if unpadded_length % alignment == 0:
-            return 0
-
-        return alignment - (unpadded_length % alignment)
+        return (-unpadded_length) % alignment
 
     @classmethod
     def compress_data(cls, compression_type, data):
