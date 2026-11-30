@@ -179,6 +179,13 @@ class BinGluArchive(ABC):
             hsh = (hsh * 31 + c) & 0xFFFFFFFF
         return hsh
 
+    @staticmethod
+    def calculate_padding(unpadded_length, alignment):
+        if unpadded_length % alignment == 0:
+            return 0
+
+        return alignment - (unpadded_length % alignment)
+
     @classmethod
     def compress_data(cls, compression_type, data):
         if compression_type is None:
@@ -784,12 +791,8 @@ class BG4Archive(BinGluArchive):
         header_length = 16 + (entry_size * entry_count) + len(name_section)
         if self.properties[self.use_index_keyword]: header_length += entry_count * 4
 
-        pad_amount = 4
-        if self.advanced_properties[self.pad_archive_keyword]:
-            pad_amount = self.pad_archive_amount
-        extra_padding = (pad_amount - (header_length % pad_amount)) % pad_amount
+        extra_padding = self.calculate_padding(header_length, self.pad_archive_amount if self.advanced_properties[self.pad_archive_keyword] else 4)
         header_length += extra_padding
-
         name_section.extend(b"\xFF" * extra_padding)
 
         # data section
@@ -828,8 +831,7 @@ class BG4Archive(BinGluArchive):
             if files[file_index]["name_hash"] in hash_collisions:
                 files[file_index]["data_length"] |= 0x40000000
 
-            extra_padding = (4 - (len(data_section) % 4)) % 4
-            data_section.extend(b"\xFF" * extra_padding)
+            data_section.extend(b"\xFF" * self.calculate_padding(len(data_section), 4))
 
         # hash table
         hash_table = bytearray()
@@ -1079,6 +1081,7 @@ class BGArchive(BinGluArchive):
         BinGluArchive.mode_keyword,
         BinGluArchive.compression_method_keyword,
         BinGluArchive.pad_archive_keyword,
+        BinGluArchive.padding_type_keyword,
     ]
 
     @classmethod
@@ -1182,6 +1185,7 @@ class BGArchive(BinGluArchive):
         advanced_properties = cls.get_default_advanced_properties()
         # advanced_properties[cls.compression_method_keyword] = compression_method
         advanced_properties[cls.pad_archive_keyword] = uses_padding
+        # advanced_properties[cls.padding_type_keyword] = ? # TODO
 
         out_obj = cls()
         out_obj.properties = properties
