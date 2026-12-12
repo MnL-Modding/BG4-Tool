@@ -528,7 +528,6 @@ class BG4Archive(BinGluArchive):
         entry_size = cls._get_archive_mode_properties(mode)["entry_size"]
 
         name_hash = cls.get_name_hash(file_name)
-        print(f"searching hash: {hex(name_hash)}")
         first_entry = 0
         if mode == BinGluModes.SAFE_BUCKET_SEARCH:
             first_entry = (name_hash % bucket_count) * bucket_size
@@ -547,10 +546,7 @@ class BG4Archive(BinGluArchive):
                     file_entry = i
                     break
         else:
-            i = cls._binary_search(table_to_check, entry_size, name_hash)
-            if i is None:
-                raise BinGluError(302)
-            file_entry = i
+            file_entry = cls._binary_search(table_to_check, entry_size, name_hash)
 
         if file_entry is None:
             raise BinGluError(302)
@@ -587,7 +583,6 @@ class BG4Archive(BinGluArchive):
             if wrong_name:
                 continue
 
-            print(f"grabbed entry {first_entry + file_entry + i}, at offset {hex(16 + (first_entry + file_entry + i) * entry_size)}")
             return first_entry + file_entry + i
         
         raise BinGluError(303)
@@ -931,7 +926,7 @@ class BG4Archive(BinGluArchive):
 
             for file in sorted(bucket, key = lambda bucket_file: bucket_file["name_hash"]):
                 name_offset = file["name_offset"]
-                is_null = (mode != BinGluModes.SAFE_BUCKET_SEARCH) and name_offset == 0
+                is_null = (mode == BinGluModes.SAFE_BUCKET_SEARCH) and name_offset == 0
                 if self.properties[self.use_index_keyword] and not is_null: name_offset += entry_count * 4
 
                 entry_data = [file["data_offset"], file["data_length"], file["name_hash"], name_offset]

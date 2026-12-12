@@ -10,17 +10,17 @@ from bg4_tool.constants import *
 
 
 def main():
-    #with open("BPCML_version4.dat", "rb") as test_in, open("export_lin.dat", "wb") as test_out:
-    #    test = BG4Archive.extract_file_data_by_name("_CA_INFO_", test_in.read())
-    #    test_out.write(test)
+    # with open("BPCML_version4.dat", "rb") as test_in, open("export_lin.dat", "wb") as test_out:
+    #     test = BG4Archive.extract_file_data_by_name("_CA_INFO_", test_in.read())
+    #     test_out.write(test)
 
-    #with open("BAI_version5.dat", "rb") as test_in, open("export_bin.dat", "wb") as test_out:
-    #    test = BG4Archive.extract_file_data_by_name("atk_pc_sp_ml_meteo.bai", test_in.read())
-    #    test_out.write(test)
+    # with open("BAI_version5.dat", "rb") as test_in, open("export_bin.dat", "wb") as test_out:
+    #     test = BG4Archive.extract_file_data_by_name("atk_pc_sp_ml_meteo.bai", test_in.read())
+    #     test_out.write(test)
 
-    with open("BAI_version5_collision.dat", "rb") as test_in, open("export_hsh.dat", "wb") as test_out:
-        test = BG4Archive.extract_file_data_by_name("atk_pc_solo_jump.bai", test_in.read())
-        test_out.write(test)
+    # with open("BAI_version5_collision.dat", "rb") as test_in, open("export_hsh.dat", "wb") as test_out:
+    #     test = BG4Archive.extract_file_data_by_name("atk_pc_solo_jump.bai", test_in.read())
+    #     test_out.write(test)
 
     app = QtWidgets.QApplication(sys.argv)
 
