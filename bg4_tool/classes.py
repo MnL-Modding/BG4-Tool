@@ -1,7 +1,11 @@
+import bisect
+import itertools
 import struct
 from abc import ABC, abstractmethod
 from enum import Enum
 from typing import override
+
+from bg4_tool.script import decompress_lz1x, decompress_blz
 
 # TODO: add blz compression
 def compress_blz(method, data):
@@ -50,7 +54,7 @@ class BinGluError(Exception):
     Code 300: Fallback access error.
     Code 301: Requested header property does not exist.
     Code 302: Requested file name does not exist.
-    Code 303: Requested file index does not exist in file list.
+    Code 303: Requested file does not exist in file list.
     Code 304: Requested mode is not supported.
     Code 305: This archive does not support being accessed via index.
     Code 306: Requested compression method is not supported.
@@ -94,6 +98,7 @@ class BinGluArchive(ABC):
     supported_compression_methods = []
     implemented_compression_methods = [None, 'm', 'f0', 'f1', 'b0', 'b1', 'b2', 'r']
     usable_compression_methods = ['f0', 'f1', 'b0', 'b1', 'b2', 'r']
+    usable_decompression_methods = ['f', 'b', 'r']
 
     supported_modes = []
     implemented_modes = [
@@ -208,7 +213,7 @@ class BinGluArchive(ABC):
         if compression_type is None:
             return data
 
-        if compression_type not in cls.usable_compression_methods:
+        if compression_type not in cls.usable_compression_methods + cls.usable_decompression_methods:
             raise BinGluError(306)
 
         match compression_type[0]:
@@ -506,21 +511,86 @@ class BG4Archive(BinGluArchive):
 
         return True
 
-    # TODO: binary search
+    @staticmethod
+    def _binary_search(entry_table, entry_size, target_hash):
+        entries = list(itertools.batched(entry_table, entry_size, strict=True))
+        index = bisect.bisect_left(entries, target_hash, key = lambda x: int.from_bytes(x[8 : 12], 'little'))
+        entry_offset = index * entry_size
+        if index >= len(entries) or int.from_bytes(entry_table[entry_offset + 8 : entry_offset + 12], 'little') != target_hash:
+            return None
+        return index
+
     @classmethod
     @override
-    def get_file_entry_by_name(cls, file_name, input_data): # TODO: raise error if invalid/no file is found
+    def get_file_entry_by_name(cls, file_name, input_data):
         properties, _, bucket_count, bucket_size, entry_count = cls._get_archive_header(input_data)
         mode = properties[cls.mode_keyword]
         entry_size = cls._get_archive_mode_properties(mode)["entry_size"]
 
         name_hash = cls.get_name_hash(file_name)
+        print(f"searching hash: {hex(name_hash)}")
         first_entry = 0
         if mode == BinGluModes.SAFE_BUCKET_SEARCH:
             first_entry = (name_hash % bucket_count) * bucket_size
             entry_count = bucket_size
+
+        first_entry_start_offset = 16 + (first_entry * entry_size)
+        last_entry_end_offset = first_entry_start_offset + (entry_count * entry_size)
+        table_to_check = input_data[first_entry_start_offset : last_entry_end_offset]
+
+        file_entry = None
+
+        if entry_count <= 3:
+            for i in range(entry_count):
+                entry_offset = i * entry_size
+                if name_hash == int.from_bytes(table_to_check[entry_offset + 8 : entry_offset + 12], 'little'):
+                    file_entry = i
+                    break
+        else:
+            i = cls._binary_search(table_to_check, entry_size, name_hash)
+            if i is None:
+                raise BinGluError(302)
+            file_entry = i
+
+        if file_entry is None:
+            raise BinGluError(302)
+
+        entry_offset = file_entry * entry_size
+        if (0x40000000 & int.from_bytes(table_to_check[entry_offset + 4 : entry_offset + 8], 'little')) == 0:
+            return first_entry + file_entry
+
+        if mode == BinGluModes.BINARY_SEARCH:
+            raise BinGluError(303)
+
+        entries = list(itertools.batched(table_to_check[file_entry * entry_size:], entry_size, strict=True))
+        name_section_offset = 16 + (entry_count * entry_size)
+        for i, test_entry in enumerate(entries):
+            if (int.from_bytes(test_entry[4 : 8], 'little') & 0x80000000) != 0 or int.from_bytes(test_entry[8 : 12], 'little') != name_hash:
+                raise BinGluError(303)
+
+            name_offset = name_section_offset + int.from_bytes(test_entry[12 : 14], 'little')
+            wrong_name = False
+            char_num = 0
+            while True:
+                char = input_data[name_offset + char_num]
+                if char == 0:
+                    if char_num != len(file_name):
+                        wrong_name = True
+                    break
+
+                if file_name[char_num] != char.to_bytes(1).decode("ascii"):
+                    wrong_name = True
+                    break
+
+                char_num += 1
+            
+            if wrong_name:
+                continue
+
+            print(f"grabbed entry {first_entry + file_entry + i}, at offset {hex(16 + (first_entry + file_entry + i) * entry_size)}")
+            return first_entry + file_entry + i
         
-        print(first_entry)
+        raise BinGluError(303)
 
     @classmethod
     @override
@@ -617,7 +687,7 @@ class BG4Archive(BinGluArchive):
             raise BinGluError(303)
 
         _, _, compression_type, data_offset, data_length = entry_data
-        _, header_length, _, _, _ = self._get_archive_header(input_data)
+        _, header_length, _, _, _ = cls._get_archive_header(input_data)
 
         header_length_adjusted = 0
         if cls.archive_uses_single_file(input_data):
