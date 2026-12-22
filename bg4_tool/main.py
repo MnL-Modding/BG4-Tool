@@ -22,6 +22,11 @@ def main():
     #     test = BG4Archive.extract_file_data_by_name("atk_pc_solo_jump.bai", test_in.read())
     #     test_out.write(test)
 
+    # from bg4_tool.script import decompress_blz
+    # with open("BCol.dat", "rb") as test_in, open("BCol_out.dat", "wb") as test_out:
+    #     test = decompress_blz(test_in.read())
+    #     test_out.write(test)
+
     app = QtWidgets.QApplication(sys.argv)
 
     if os.name == 'nt':
@@ -44,6 +49,7 @@ if __name__ == '__main__':
 
 
 # TODO: all placeholder text
+# TODO: let the user restore names to files that only have a hash or index
 # TODO: be able to drag and drop files to reorganize and move between folders
 # TODO: be able to drop archives onto the window to import them
 # TODO: check all files during import for whether there are nested archive files

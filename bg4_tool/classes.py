@@ -395,8 +395,6 @@ class BinGluArchive(ABC):
 
         return self.files[file_index]["data_compression_type"]
 
-    # TODO: let the user restore names to files that only have a hash or index
-
 
 
 class BG4Archive(BinGluArchive):
