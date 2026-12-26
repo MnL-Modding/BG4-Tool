@@ -381,10 +381,16 @@ class MainWindow(QtWidgets.QMainWindow):
     def _set_program_icons(self):
         icon_path = "img_icons_dx"
         self.icons = {
-            "main":   self._grab_icon(icon_path, 1, (16, 16)),
-            "folder": self._grab_icon(icon_path, 2, (16, 16)),
-            "file":   self._grab_icon(icon_path, 3, (16, 16)),
-            "blz":    self._grab_icon(icon_path, 4, (16, 16)),
+            "main":   self._grab_icon(icon_path,  1, (16, 16)),
+            "folder": self._grab_icon(icon_path,  2, (16, 16)),
+            "file":   self._grab_icon(icon_path,  3, (16, 16)),
+            "comp":   self._grab_icon(icon_path,  4, (16, 16)),
+            "compb0": self._grab_icon(icon_path,  5, (16, 16)),
+            "compb1": self._grab_icon(icon_path,  6, (16, 16)),
+            "compb2": self._grab_icon(icon_path,  7, (16, 16)),
+            "compr":  self._grab_icon(icon_path,  8, (16, 16)),
+            "compf0": self._grab_icon(icon_path,  9, (16, 16)),
+            "compf1": self._grab_icon(icon_path, 10, (16, 16)),
         }
 
     def _throw_error(self, error_code, error_message, file_indices):
@@ -519,6 +525,7 @@ class MainWindow(QtWidgets.QMainWindow):
         compression = BinGluArchive.implemented_compression_methods[compression_index]
         self.current_binglu_data.set_property(set_property, compression)
         self._update_saved(False)
+        self.rebuild_tree_view()
 
     def set_bucket_solution(self, bucket_solution_mode):
         set_property = BinGluArchive.bucket_solution_keyword
@@ -833,10 +840,14 @@ class MainWindow(QtWidgets.QMainWindow):
                 case "folder":
                     item.setIcon(0, self.icons["folder"])
                 case "file":
-                    if self.current_binglu_data.get_file_is_compressed(item.file_id, is_by_index = True):
-                        item.setIcon(0, self.icons["blz"])
-                    else:
+                    comp_type = self.current_binglu_data.get_file_compression_type(item.file_id, is_by_index = True)
+                    if comp_type is None:
                         item.setIcon(0, self.icons["file"])
+                    else:
+                        icon = self.icons.get("comp" + comp_type)
+                        if icon is None:
+                            icon = self.icons["comp"]
+                        item.setIcon(0, icon)
                 case _:
                     item.setIcon(0, self.icons["main"])
             self.file_tree.blockSignals(False)
