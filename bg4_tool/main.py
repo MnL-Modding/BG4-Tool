@@ -50,6 +50,7 @@ if __name__ == '__main__':
 
 # TODO: all placeholder text
 # TODO: let the user restore names to files that only have a hash or index
+# TODO: let the user change details per file, like compression and name and shit
 # TODO: be able to drag and drop files to reorganize and move between folders
 # TODO: be able to drop archives onto the window to import them
 # TODO: check all files during import for whether there are nested archive files
@@ -161,7 +162,9 @@ class MainWindow(QtWidgets.QMainWindow):
         main_layout.addWidget(self.compression_selector, 3, 0)
 
         self.replaceable_stack = QtWidgets.QStackedWidget()
+        self.replaceable_stack.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
         self.replaceable_stack_text = QtWidgets.QStackedWidget()
+        self.replaceable_stack_text.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Maximum)
         main_layout.addWidget(self.replaceable_stack_text, 4, 0)
         main_layout.addWidget(self.replaceable_stack, 5, 0)
 
