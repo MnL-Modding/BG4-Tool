@@ -96,7 +96,7 @@ class BinGluArchive(ABC):
     pad_archive_amount = None
 
     supported_compression_methods = []
-    implemented_compression_methods = [None, 'm', 'f0', 'f1', 'b0', 'b1', 'b2', 'r']
+    implemented_compression_methods = [None, 'f0', 'f1', 'b0', 'b1', 'b2', 'r']
     usable_compression_methods = ['f0', 'f1', 'b0', 'b1', 'b2', 'r']
     usable_decompression_methods = ['f', 'b', 'r']
 
@@ -373,15 +373,15 @@ class BinGluArchive(ABC):
 
         return self.files[file_index]["compression_type"] != None
 
-    def get_file_compression_type(self, file_name, is_by_index = False):
-        recommended_type = self.advanced_properties[self.compression_method_keyword]
-        if recommended_type != 'm':
-            return recommended_type
-        else:
-            file_index = self.get_file_id_by_name_or_hash(file_name) if not is_by_index else file_name
-            self._check_file_index(file_index)
+    def get_file_compression_type(self, file_name, exact_value = False, is_by_index = False):
+        file_index = self.get_file_id_by_name_or_hash(file_name) if not is_by_index else file_name
+        self._check_file_index(file_index)
 
-            return self.files[file_index]["compression_type"]
+        comp_type = self.files[file_index]["compression_type"]
+        if comp_type != 'm' or exact_value:
+            return comp_type
+        else:
+            return self.advanced_properties[self.compression_method_keyword]
 
     def get_file_data_is_compressed(self, file_name, is_by_index = False):
         file_index = self.get_file_id_by_name_or_hash(file_name) if not is_by_index else file_name
@@ -402,7 +402,7 @@ class BG4Archive(BinGluArchive):
     invalid_name = "(invalid)"
 
     pad_archive_amount = 0x80
-    supported_compression_methods = [None, 'm', 'f0', 'f1', 'b0', 'b1', 'b2']
+    supported_compression_methods = [None, 'f0', 'f1', 'b0', 'b1', 'b2']
     supported_modes = [
         BinGluModes.BINARY_SEARCH,
         BinGluModes.SAFE_BUCKET_SEARCH,
@@ -754,7 +754,13 @@ class BG4Archive(BinGluArchive):
 
         files = []
         for file in sorted(file_sorting.keys()):
-            files.append(file_sorting[file])
+            file_to_add = file_sorting[file]
+            if file_to_add["compression_type"] == compression_method:
+                file_to_add["compression_type"] = 'm'
+            files.append(file_to_add)
+
+        if compression_method == 'm': # do this after setting individual files to 'm' compression to prevent all of the uncompressed files getting flagged as 'm' compression
+            compression_method = None
 
         advanced_properties = cls.get_default_advanced_properties()
         advanced_properties[cls.compression_method_keyword] = compression_method
@@ -976,7 +982,7 @@ class BG4Archive(BinGluArchive):
 
 class BG3Archive(BinGluArchive): # TODO: everything
     pad_archive_amount = 0x80
-    supported_compression_methods = [None, 'm', 'f0', 'f1', 'b0', 'b1', 'b2']
+    supported_compression_methods = [None, 'f0', 'f1', 'b0', 'b1', 'b2']
     supported_modes = [
         BinGluModes.COMPLEX_INDEX
     ]
@@ -1055,7 +1061,7 @@ class BG3Archive(BinGluArchive): # TODO: everything
 
 class BG2Archive(BinGluArchive): # TODO: everything
     pad_archive_amount = 0x200
-    supported_compression_methods = [None, 'm', 'r']
+    supported_compression_methods = [None, 'r']
     supported_modes = [
         BinGluModes.PREFIXED_INDEX
     ]
@@ -1132,7 +1138,7 @@ class BG2Archive(BinGluArchive): # TODO: everything
 
 class BGArchive(BinGluArchive):
     pad_archive_amount = 0x200
-    supported_compression_methods = [None, 'm', 'r']
+    supported_compression_methods = [None, 'r']
     supported_modes = [
         BinGluModes.SIMPLE_INDEX
     ]

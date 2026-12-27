@@ -51,6 +51,7 @@ if __name__ == '__main__':
 # TODO: all placeholder text
 # TODO: let the user restore names to files that only have a hash or index
 # TODO: let the user change details per file, like compression and name and shit
+# TODO: let the user force all files be reset to the default compression method defined at the top
 # TODO: be able to drag and drop files to reorganize and move between folders
 # TODO: be able to drop archives onto the window to import them
 # TODO: check all files during import for whether there are nested archive files
@@ -297,16 +298,12 @@ class MainWindow(QtWidgets.QMainWindow):
             checkbox.setText(name_string)
             checkbox.setToolTip(desc_string)
 
-        self.compression_selector_text.setText(self.tr("Compression Method:"))
+        self.compression_selector_text.setText(self.tr("Default Compression Method:"))
 
         compressions = {
             None: [
                 self.tr("Uncompressed"),
                 self.tr("Creates a large archive, but is quick to import and export for rapid changes."),
-            ],
-            'm': [
-                self.tr("Varied"),
-                self.tr("Preserve the compression method already used in every file."),
             ],
             'f0': [
                 self.tr("Forward: LZ10"),
@@ -379,19 +376,19 @@ class MainWindow(QtWidgets.QMainWindow):
         self.file_tree.setHeaderLabels([self.tr("File Tree")])
 
     def _set_program_icons(self):
-        icon_path = "img_icons_dx"
+        icon_path = "img_icons"
         self.icons = {
-            "main":   self._grab_icon(icon_path,  1, (16, 16)),
-            "folder": self._grab_icon(icon_path,  2, (16, 16)),
-            "file":   self._grab_icon(icon_path,  3, (16, 16)),
-            "comp":   self._grab_icon(icon_path,  4, (16, 16)),
-            "compb0": self._grab_icon(icon_path,  5, (16, 16)),
-            "compb1": self._grab_icon(icon_path,  6, (16, 16)),
-            "compb2": self._grab_icon(icon_path,  7, (16, 16)),
-            "compr":  self._grab_icon(icon_path,  8, (16, 16)),
-            "compf0": self._grab_icon(icon_path,  9, (16, 16)),
-            "compf1": self._grab_icon(icon_path, 10, (16, 16)),
+            "main":   self._grab_icon(icon_path, 1, (16, 16)),
+            "folder": self._grab_icon(icon_path, 2, (16, 16)),
         }
+
+        ov_icon = self._grab_icon(icon_path, 4, (16, 16))
+        for string, index in [("file", 3), ("comp_b0", 5), ("comp_b1", 6), ("comp_b2", 7), ("comp_r",  8), ("comp_f0", 9), ("comp_f1", 10)]:
+            icon = self._grab_icon(icon_path, index, (16, 16))
+            self.icons[f"{string}"] = icon
+
+            icon = self._icon_mask(base_icon = icon, overlay_icon = ov_icon, alpha = 0.3)
+            self.icons[f"ov_{string}"] = icon
 
     def _throw_error(self, error_code, error_message, file_indices):
         verbose_message = { # super easy errors are given a translatable "extra info" blurb.
@@ -840,14 +837,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 case "folder":
                     item.setIcon(0, self.icons["folder"])
                 case "file":
-                    comp_type = self.current_binglu_data.get_file_compression_type(item.file_id, is_by_index = True)
+                    comp_type = self.current_binglu_data.get_file_compression_type(item.file_id, is_by_index = True, exact_value = True)
+                    icon_string = "ov_" if comp_type != 'm' else ""
+
+                    if comp_type == 'm':
+                        comp_type = self.current_binglu_data.get_file_compression_type(item.file_id, is_by_index = True)
+
                     if comp_type is None:
-                        item.setIcon(0, self.icons["file"])
+                        icon_string += "file"
                     else:
-                        icon = self.icons.get("comp" + comp_type)
-                        if icon is None:
-                            icon = self.icons["comp"]
-                        item.setIcon(0, icon)
+                        icon_string += f"comp_{comp_type}"
+
+                    item.setIcon(0, self.icons[icon_string])
                 case _:
                     item.setIcon(0, self.icons["main"])
             self.file_tree.blockSignals(False)
@@ -913,7 +914,8 @@ class MainWindow(QtWidgets.QMainWindow):
         
         return path
 
-    def _grab_icon(self, file_path, index, icon_size):
+    @staticmethod
+    def _grab_icon(file_path, index, icon_size):
         if index == 0:
             if icon_size is None:
                 icon = QtGui.QPixmap(str(FILES_DIR / f'{file_path}.png'))
@@ -937,6 +939,18 @@ class MainWindow(QtWidgets.QMainWindow):
             icon = icon_sheet.copy(img_rect)
 
         return icon
+
+    @staticmethod
+    def _icon_mask(base_icon, overlay_icon, alpha):
+        base_icon = QtGui.QPixmap(base_icon)
+        qp = QtGui.QPainter(base_icon)
+        qp.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceAtop)
+
+        qp.setOpacity(alpha)
+        qp.drawPixmap(0, 0, overlay_icon)
+        qp.end()
+
+        return base_icon
 
 
 
