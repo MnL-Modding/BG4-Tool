@@ -225,11 +225,11 @@ class MainWindow(QtWidgets.QMainWindow):
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
         self.menu_bar_file_new.setText(self.tr("&New"))
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
-        self.menu_bar_file_open.setText(self.tr("&Open"))
+        self.menu_bar_file_open.setText(self.tr("&Open") + " (NYI)")
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
-        self.menu_bar_file_save.setText(self.tr("&Save"))
+        self.menu_bar_file_save.setText(self.tr("&Save") + " (WIP)")
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
-        self.menu_bar_file_save_as.setText(self.tr("Save &as"))
+        self.menu_bar_file_save_as.setText(self.tr("Save &as") + " (WIP)")
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
         self.menu_bar_file_import.setText(self.tr("&Import"))
         #: The "&" symbol will underline a letter and cause the option to be selectable by pressing the letter on your keyboard while holding Alt. Please ensure all letters that are given this property within each submenu and in the toolbar itself are unique, so all options can be selected this way.
