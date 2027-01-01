@@ -172,7 +172,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.bucket_solution_selector_text = QtWidgets.QLabel()
         self.bucket_solution_selector = QtWidgets.QComboBox()
         self.bucket_solution_selector_text.setBuddy(self.bucket_solution_selector)
-        self.bucket_solution_selector.addItems([str(i) for i in range(1)])
+        self.bucket_solution_selector.addItems([str(i) for i in range(3)])
         self.bucket_solution_selector.currentIndexChanged.connect(self.set_bucket_solution)
         self.replaceable_stack_text.addWidget(self.bucket_solution_selector_text)
         self.replaceable_stack.addWidget(self.bucket_solution_selector)
@@ -336,12 +336,18 @@ class MainWindow(QtWidgets.QMainWindow):
             self.compression_selector.setItemText(i, name_string)
             self.compression_selector.setItemData(i, desc_string, QtCore.Qt.ItemDataRole.ToolTipRole)
 
-        self.bucket_solution_selector_text.setText("this is a placeholder")
+        self.bucket_solution_selector_text.setText("Search Bucket Solution:")
 
         bucket_solution_methods = [
             [
-                "this is a placeholder",
-                "this is a placeholder",
+                "Smallest Buckets",
+                "Finds the smallest search buckets that are valid, resulting in lightning fast file search times and lots of wasted file space.",
+            ], [
+                "Second Smallest Buckets",
+                "Finds the smallest valid bucket size and uses the next size up, resulting in relatively fast file search times and some wasted file space.",
+            ], [
+                "Most Space Efficient",
+                "Compares bucket sizes until an increase in file space is found, resulting in relatively slow file search times but very little wasted file space.",
             ],
         ]
 
@@ -755,6 +761,12 @@ class MainWindow(QtWidgets.QMainWindow):
         uses_buckets = mode == BinGluModes.SAFE_BUCKET_SEARCH
         self.bucket_solution_selector_text.setEnabled(uses_buckets)
         self.bucket_solution_selector.setEnabled(uses_buckets)
+
+        key = BinGluArchive.bucket_solution_keyword
+        bucket_solution = self.current_binglu_data.get_property(key)
+        self.bucket_solution_selector.blockSignals(True)
+        self.bucket_solution_selector.setCurrentIndex(compression_index)
+        self.bucket_solution_selector.blockSignals(False)
 
         replaceable_widgets = [
             [BinGluArchive.bucket_solution_keyword, self.bucket_solution_selector, self.bucket_solution_selector_text, self.bucket_solution_selector.setCurrentIndex],

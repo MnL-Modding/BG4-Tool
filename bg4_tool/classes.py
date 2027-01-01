@@ -762,10 +762,21 @@ class BG4Archive(BinGluArchive):
         if compression_method == 'm': # do this after setting individual files to 'm' compression to prevent all of the uncompressed files getting flagged as 'm' compression
             compression_method = None
 
+        bucket_solution = 0
+        if (bucket_count, bucket_size) != (0, 0):
+            bucket_solution = None
+            for solution in range(3):
+                if (bucket_count, bucket_size) == cls._calculate_buckets(files, solution):
+                    bucket_solution = solution
+                    break
+            if bucket_solution is None:
+                print("BUCKET SOLUTION DIDN'T MATCH ANY TEST SOLUTIONS! DEFAULTING TO SOLUTION 0")
+                bucket_solution = 0
+
         advanced_properties = cls.get_default_advanced_properties()
         advanced_properties[cls.compression_method_keyword] = compression_method
         advanced_properties[cls.pad_archive_keyword] = (header_length & 0x7F) == 0
-        # advanced_properties[cls.bucket_solution_keyword] = # TODO
+        advanced_properties[cls.bucket_solution_keyword] = bucket_solution
 
         out_obj = cls()
         out_obj.properties = properties
@@ -774,43 +785,49 @@ class BG4Archive(BinGluArchive):
 
         return out_obj
 
-    def _calculate_buckets(self, solution):
-        bucket_size = 1
-        last_bucket_amount = None
-        last_bucket_size = None
+    @classmethod
+    def _calculate_buckets(cls, files, solution):
+        bkt_sze = 1
+        lst_bkt_amt = None
+        lst_bkt_sze = None
+        smallest_bkt_sze = None
 
         while True:
-            bucket_amount = len(self.files) // bucket_size
+            bkt_amt = len(files) // bkt_sze
 
-            found = False
-            while not found:
-                test_buckets = [0] * bucket_amount
+            fnd = False
+            while not fnd:
+                tst = [0] * bkt_amt
 
-                found = True
-                for file in self.files:
-                    hsh = self.get_name_hash(file["file_name"])
-                    bucket = hsh % bucket_amount
+                fnd = True
+                for file in files:
+                    hsh = cls.get_name_hash(file["file_name"]) if file["name_hash"] is None else file["name_hash"]
+                    bkt = hsh % bkt_amt
 
-                    test_buckets[bucket] += 1
-                    if test_buckets[bucket] > bucket_size:
-                        bucket_amount += 1
-                        if bucket_amount > 1024: # give up and try again
-                            bucket_size += 1
-                            bucket_amount = len(self.files) // bucket_size
-                        found = False
+                    tst[bkt] += 1
+                    if tst[bkt] > bkt_sze:
+                        bkt_amt += 1
+                        if bkt_amt > 1024: # give up and try again
+                            bkt_sze += 1
+                            bkt_amt = len(files) // bkt_sze
+                        fnd = False
                         break
 
             match solution:
                 case 0:
-                    return bucket_amount, bucket_size
+                    return bkt_amt, bkt_sze
+                case 1:
+                    if smallest_bkt_sze is None:
+                        smallest_bkt_sze = bkt_sze
+                    else:
+                        return bkt_amt, bkt_sze
+                case _:
+                    if not (lst_bkt_amt is None or lst_bkt_sze is None):
+                        if (bkt_amt * bkt_sze) > (lst_bkt_amt * lst_bkt_sze):
+                            return lst_bkt_amt, lst_bkt_sze
 
-            # # TODO: this isn't the whole picture
-            # if not (last_bucket_amount is None or last_bucket_size is None):
-            #     if (bucket_amount * bucket_size) > (last_bucket_amount * last_bucket_size):
-            #         return last_bucket_amount, last_bucket_size
-
-            last_bucket_amount, last_bucket_size = bucket_amount, bucket_size
-            bucket_size += 1
+            lst_bkt_amt, lst_bkt_sze = bkt_amt, bkt_sze
+            bkt_sze += 1
 
     @override
     def export_archive(self):
@@ -819,7 +836,7 @@ class BG4Archive(BinGluArchive):
             bucket_count = 1
             bucket_size = len(self.files)
         else:
-            bucket_count, bucket_size = self._calculate_buckets(solution = self.advanced_properties[self.bucket_solution_keyword])
+            bucket_count, bucket_size = self._calculate_buckets(files = self.files, solution = self.advanced_properties[self.bucket_solution_keyword])
 
         entry_count = bucket_count * bucket_size
 
