@@ -765,7 +765,7 @@ class BG4Archive(BinGluArchive):
         bucket_solution = 0
         if (bucket_count, bucket_size) != (0, 0):
             bucket_solution = None
-            for solution in range(3):
+            for solution in reversed(range(3)):
                 if (bucket_count, bucket_size) == cls._calculate_buckets(files, solution):
                     bucket_solution = solution
                     break
@@ -792,6 +792,13 @@ class BG4Archive(BinGluArchive):
         lst_bkt_sze = None
         smallest_bkt_sze = None
 
+        hashes = []
+        for file_index, file in enumerate(files):
+            hsh = cls.get_name_hash(file["file_name"]) if file["name_hash"] is None else file["name_hash"]
+            if hsh is None:
+                raise BinGluError(206, [file_index])
+            hashes.append(hsh)
+
         while True:
             bkt_amt = len(files) // bkt_sze
 
@@ -800,8 +807,7 @@ class BG4Archive(BinGluArchive):
                 tst = [0] * bkt_amt
 
                 fnd = True
-                for file in files:
-                    hsh = cls.get_name_hash(file["file_name"]) if file["name_hash"] is None else file["name_hash"]
+                for hsh in hashes:
                     bkt = hsh % bkt_amt
 
                     tst[bkt] += 1
